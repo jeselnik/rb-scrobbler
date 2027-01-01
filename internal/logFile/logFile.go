@@ -2,7 +2,6 @@ package logFile
 
 import (
 	"bufio"
-	"encoding/csv"
 	"errors"
 	"fmt"
 	"io"
@@ -34,11 +33,7 @@ func ImportLog(path *string, offset float64, colours *bool) (lastfm.ScrobbleMult
 	}
 	defer f.Close()
 
-	r := csv.NewReader(f)
-	r.Comma = SEPARATOR
-	r.ReuseRecord = true
-	r.LazyQuotes = true
-	r.FieldsPerRecord = -1
+	r := bufio.NewScanner(f)
 
 	headers, err := regexp.Compile(REGEX_HEADERS)
 	if err != nil {
@@ -46,8 +41,9 @@ func ImportLog(path *string, offset float64, colours *bool) (lastfm.ScrobbleMult
 	}
 
 	first := true
-	for {
-		line, err := r.Read()
+	for r.Scan() {
+		line := strings.Split(r.Text(), string(SEPARATOR))
+		err := r.Err()
 
 		if err == io.EOF {
 			break
