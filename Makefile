@@ -1,4 +1,4 @@
-.PHONY: build install get clean test embed-keys release $(DISTS) static
+.PHONY: build install get clean test vet fmt embed-keys release $(DISTS) static
 
 API_KEY := ${key}
 API_SECRET := ${secret}
@@ -10,30 +10,40 @@ ARCH = $(word 2, $(TEMP))
 EXT = $(word 3, $(TEMP))
 
 EXECUTABLE := rb-scrobbler
+BUILD_DIR := build
 INSTALL_DIR := /usr/local/bin
 
 build:
-	go build -o build/${EXECUTABLE} cmd/*.go
+	mkdir -p $(BUILD_DIR)
+	go build -o $(BUILD_DIR)/${EXECUTABLE} ./cmd
 
-install:
-	install -m 755 build/${EXECUTABLE} ${INSTALL_DIR}
+install: build
+	install -m 755 $(BUILD_DIR)/${EXECUTABLE} ${INSTALL_DIR}
 
 get:
 	go mod download
 
 clean:
-	rm -r build
+	rm -rf $(BUILD_DIR)
 
 test:
-	go test -v internal/track/*.go
+	go test ./...
+
+vet:
+	go vet ./...
+
+fmt:
+	go fmt ./...
 
 embed-keys:
 	sed -e "s/key/${API_KEY}/g" -e "s/secret/${API_SECRET}/g" -i cmd/api-keys.go
 
-release: get $(DISTS) static
+release: clean get $(DISTS) static
 
 $(DISTS):
-	GOOS=$(OS) GOARCH=$(ARCH) go build -o build/${EXECUTABLE}-$(OS)-$(ARCH)$(EXT) cmd/*.go
+	mkdir -p $(BUILD_DIR)
+	GOOS=$(OS) GOARCH=$(ARCH) go build -o $(BUILD_DIR)/${EXECUTABLE}-$(OS)-$(ARCH)$(EXT) ./cmd
 
 static:
-	CGO_ENABLED=0 GOOS='linux' GOARCH='amd64' go build -o build/${EXECUTABLE}-linux-amd64-static cmd/*.go; 
+	mkdir -p $(BUILD_DIR)
+	CGO_ENABLED=0 GOOS='linux' GOARCH='amd64' go build -o $(BUILD_DIR)/${EXECUTABLE}-linux-amd64-static ./cmd 
