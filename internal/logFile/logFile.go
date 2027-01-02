@@ -37,7 +37,7 @@ func ImportLog(path *string, offset float64, colours *bool) (lastfm.ScrobbleMult
 
 	headers, err := regexp.Compile(REGEX_HEADERS)
 	if err != nil {
-		return tracks, logErr
+		return tracks, err
 	}
 
 	first := true
