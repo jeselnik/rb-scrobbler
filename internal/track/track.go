@@ -37,9 +37,15 @@ func StringToTrack(line []string, offset float64) (lastfm.ScrobbleParams, error)
 		err          error  = nil
 	)
 
-	position, err = strconv.Atoi(positionRaw)
-	if err != nil {
-		return lastfm.ScrobbleParams{}, err
+	/* Track position is optional and may be left blank; treat that as 0.
+	Anything else non-numeric is still an error. */
+	if positionRaw == "" {
+		position = 0
+	} else {
+		position, err = strconv.Atoi(positionRaw)
+		if err != nil {
+			return lastfm.ScrobbleParams{}, err
+		}
 	}
 
 	duration, err = strconv.Atoi(durationRaw)
