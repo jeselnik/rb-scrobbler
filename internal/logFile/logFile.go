@@ -28,11 +28,12 @@ func ImportLog(path *string, offset float64, colours *bool) (lastfm.ScrobbleMult
 
 	f, err := os.Open(*path)
 	if err != nil {
-		return tracks, logErr
+		return tracks, err
 	}
 	defer f.Close()
 
 	fScan := bufio.NewScanner(f)
+	fScan.Buffer(make([]byte, 0, 64*1024), 1<<20)
 
 	headers, err := regexp.Compile(REGEX_HEADERS)
 	if err != nil {
@@ -51,6 +52,10 @@ func ImportLog(path *string, offset float64, colours *bool) (lastfm.ScrobbleMult
 		first = false
 
 		if headers.MatchString(line[0]) {
+			continue
+		}
+
+		if len(line) <= track.TIMESTAMP_INDEX {
 			continue
 		}
 
