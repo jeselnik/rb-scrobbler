@@ -26,6 +26,7 @@ clean:
 
 test:
 	go test -v internal/track/*.go
+	go test -v internal/logFile/*.go
 
 embed-keys:
 	sed -e "s/key/${API_KEY}/g" -e "s/secret/${API_SECRET}/g" -i cmd/api-keys.go

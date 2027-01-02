@@ -2,10 +2,8 @@ package logFile
 
 import (
 	"bufio"
-	"encoding/csv"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"regexp"
 	"strings"
@@ -17,7 +15,7 @@ import (
 const (
 	AUDIOSCROBBLER_HEADER = "#AUDIOSCROBBLER/"
 	REGEX_HEADERS         = "^#(AUDIOSCROBBLER/|TZ/|CLIENT/|ARTIST #ALBUM)"
-	SEPARATOR             = '\t'
+	SEPARATOR             = "\t"
 )
 
 var ErrInvalidLog = errors.New("invalid .scrobbler.log")
@@ -34,11 +32,7 @@ func ImportLog(path *string, offset float64, colours *bool) (lastfm.ScrobbleMult
 	}
 	defer f.Close()
 
-	r := csv.NewReader(f)
-	r.Comma = SEPARATOR
-	r.ReuseRecord = true
-	r.LazyQuotes = true
-	r.FieldsPerRecord = -1
+	fScan := bufio.NewScanner(f)
 
 	headers, err := regexp.Compile(REGEX_HEADERS)
 	if err != nil {
@@ -46,15 +40,9 @@ func ImportLog(path *string, offset float64, colours *bool) (lastfm.ScrobbleMult
 	}
 
 	first := true
-	for {
-		line, err := r.Read()
-
-		if err == io.EOF {
-			break
-		} else if err != nil {
-			logErr = err
-			break
-		}
+	for fScan.Scan() {
+		tok := fScan.Text()
+		line := strings.Split(tok, SEPARATOR)
 
 		if first && !strings.Contains(line[0], AUDIOSCROBBLER_HEADER) {
 			logErr = ErrInvalidLog
@@ -83,6 +71,7 @@ func ImportLog(path *string, offset float64, colours *bool) (lastfm.ScrobbleMult
 		tracks = append(tracks, trackObj)
 	}
 
+	logErr = fScan.Err()
 	return tracks, logErr
 
 }
